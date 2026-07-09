@@ -1,13 +1,12 @@
 const express = require('express');
 const cors = require('cors');
-const sqlite3 = require('sqlite3').verbose();
+const { createClient } = require('@libsql/client');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
-const DB_PATH = process.env.DATABASE_PATH || path.join(__dirname, 'planner.db');
 const JWT_SECRET = process.env.JWT_SECRET || 'chronos-flow-secret-key-13579';
 
 // Middleware
@@ -15,15 +14,78 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Connect to SQLite Database
-const db = new sqlite3.Database(DB_PATH, (err) => {
-  if (err) {
-    console.error('Error opening database:', err.message);
-  } else {
-    console.log('Connected to SQLite database.');
-    initializeDatabase();
+// LibSQL (Turso) Wrapper to maintain compatibility with sqlite3 API
+class LibSqlWrapper {
+  constructor() {
+    this.client = createClient({
+      url: process.env.TURSO_DATABASE_URL,
+      authToken: process.env.TURSO_AUTH_TOKEN
+    });
   }
-});
+
+  serialize(fn) {
+    fn();
+  }
+
+  run(sql, params = [], callback) {
+    if (typeof params === 'function') {
+      callback = params;
+      params = [];
+    }
+    this.client.execute({ sql, args: params }).then(result => {
+      const context = {
+        lastID: result.lastInsertRowid ? Number(result.lastInsertRowid) : 0,
+        changes: result.rowsAffected
+      };
+      if (callback) callback.call(context, null);
+    }).catch(err => {
+      if (callback) callback(err);
+    });
+  }
+
+  get(sql, params = [], callback) {
+    if (typeof params === 'function') {
+      callback = params;
+      params = [];
+    }
+    this.client.execute({ sql, args: params }).then(result => {
+      const row = result.rows.length > 0 ? result.rows[0] : null;
+      if (callback) callback(null, row);
+    }).catch(err => {
+      if (callback) callback(err);
+    });
+  }
+
+  all(sql, params = [], callback) {
+    if (typeof params === 'function') {
+      callback = params;
+      params = [];
+    }
+    this.client.execute({ sql, args: params }).then(result => {
+      if (callback) callback(null, result.rows);
+    }).catch(err => {
+      if (callback) callback(err);
+    });
+  }
+
+  prepare(sql) {
+    const self = this;
+    return {
+      run: function(...args) {
+        let callback;
+        if (args.length > 0 && typeof args[args.length - 1] === 'function') {
+          callback = args.pop();
+        }
+        self.run(sql, args, callback);
+      },
+      finalize: function() {}
+    };
+  }
+}
+
+const db = new LibSqlWrapper();
+console.log('Connected to Turso Cloud Database.');
+setTimeout(() => { initializeDatabase(); }, 500);
 
 // Database Initialization
 function initializeDatabase() {
@@ -904,7 +966,12 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Start Server
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+// Start Server (Only if running locally, otherwise Vercel handles it)
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
+
+// Export the Express app for Vercel Serverless
+module.exports = app;
