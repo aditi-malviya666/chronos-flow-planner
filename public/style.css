@@ -1889,16 +1889,19 @@ select option {
   }
   
   .stats-card, .pomodoro-card {
-    display: none;
+    display: flex;
+    width: 100%;
   }
   
   .sidebar-section {
     flex-grow: 1;
     margin-bottom: 0;
+    width: 100%;
   }
   
   .sidebar-footer {
-    display: none;
+    display: flex;
+    width: 100%;
   }
   
   .main-content {
