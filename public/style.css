@@ -2523,3 +2523,50 @@ body.bg-preset-1 .task-card.completed .task-title {
   to { transform: translateY(0); opacity: 1; }
 }
 
+/* Mobile Responsiveness */
+@media (max-width: 800px) {
+  .app-container {
+    flex-direction: column;
+    overflow-y: auto;
+    height: auto;
+    min-height: 100vh;
+  }
+  
+  .sidebar {
+    width: 100%;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border-glass);
+    padding: 16px;
+  }
+  
+  .main-content {
+    height: auto;
+    overflow: visible;
+  }
+  
+  .top-bar {
+    height: auto;
+    padding: 16px;
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .workspace-tabs {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+  }
+  
+  .app-grid {
+    grid-template-columns: 1fr !important;
+    padding: 16px !important;
+    overflow-y: visible !important;
+  }
+  
+  .context-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
