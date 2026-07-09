@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chronos Flow - Personal Columnar Planner</title>
+  <!-- Google Fonts: Plus Jakarta Sans for a premium tech-modern aesthetic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- FontAwesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-space">
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+        </div>
+        <div class="brand-name">
+          <h1>Chronos Flow</h1>
+          <span>Personal Workspace</span>
+        </div>
+      </div>
+
+      <!-- Quick Stats Card -->
+      <div class="sidebar-card stats-card">
+        <h3>Daily Progress</h3>
+        <div class="progress-ring-container">
+          <svg class="progress-ring" width="120" height="120">
+            <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.05)" stroke-width="8" fill="transparent" r="50" cx="60" cy="60"/>
+            <circle id="global-progress-circle" class="progress-ring__circle" stroke="url(#progress-gradient)" stroke-width="8" stroke-dasharray="314.16" stroke-dashoffset="314.16" fill="transparent" r="50" cx="60" cy="60"/>
+            <defs>
+              <linearGradient id="progress-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#10b981" />
+                <stop offset="100%" stop-color="#3b82f6" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="progress-ring-text">
+            <span id="global-progress-percent">0%</span>
+            <small>Done today</small>
+          </div>
+        </div>
+        <div class="stats-breakdown">
+          <div class="stat-item">
+            <span class="stat-num" id="stat-completed">0</span>
+            <span class="stat-label">Done</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num text-glow-blue" id="stat-pending">0</span>
+            <span class="stat-label">Left</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pomodoro Widget Card (New) -->
+      <div class="sidebar-card pomodoro-card">
+        <div class="pomodoro-header">
+          <h3>Pomodoro Timer</h3>
+          <span id="pomo-mode-label" class="pomo-badge focus">Focus</span>
+        </div>
+        <div class="pomo-timer-display">
+          <span id="pomo-time">25:00</span>
+        </div>
+        <div class="pomo-controls">
+          <button id="btn-pomo-play" class="icon-btn" title="Start Timer"><i class="fa-solid fa-play"></i></button>
+          <button id="btn-pomo-pause" class="icon-btn hidden" title="Pause Timer"><i class="fa-solid fa-pause"></i></button>
+          <button id="btn-pomo-reset" class="icon-btn" title="Reset Timer"><i class="fa-solid fa-rotate-left"></i></button>
+          <button id="btn-pomo-sound" class="icon-btn" title="Toggle alarm chimes"><i class="fa-solid fa-bell"></i></button>
+        </div>
+        <div class="pomo-quick-settings">
+          <button class="pomo-set-btn active" data-time="1500" data-mode="focus">25m</button>
+          <button class="pomo-set-btn" data-time="300" data-mode="break">5m</button>
+          <button class="pomo-set-btn" data-time="900" data-mode="break">15m</button>
+        </div>
+        <!-- Custom timer input -->
+        <div class="pomo-custom-input-group">
+          <input type="number" id="pomo-custom-hours" min="0" max="23" placeholder="hr" title="Hours">
+          <span>:</span>
+          <input type="number" id="pomo-custom-mins" min="0" max="59" placeholder="min" title="Minutes" required>
+          <button type="button" id="btn-pomo-custom-set" class="pomo-set-btn" title="Set Custom Time">Set</button>
+        </div>
+        <!-- Ambient sounds (New) -->
+        <div class="pomo-ambient-sounds-group" style="margin-top: 10px; border-top: 1px solid var(--border-glass); padding-top: 10px; width: 100%; display: flex; align-items: center; justify-content: space-around; gap: 4px;">
+          <small style="font-size: 8px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Ambient</small>
+          <button type="button" class="ambient-audio-btn active" id="btn-ambient-none" title="No Ambience"><i class="fa-solid fa-volume-xmark"></i></button>
+          <button type="button" class="ambient-audio-btn" id="btn-ambient-waves" title="Ocean Waves"><i class="fa-solid fa-water"></i></button>
+          <button type="button" class="ambient-audio-btn" id="btn-ambient-campfire" title="Cozy Campfire"><i class="fa-solid fa-fire"></i></button>
+          <button type="button" class="ambient-audio-btn" id="btn-ambient-chimes" title="Cozy Harmony"><i class="fa-solid fa-music"></i></button>
+          <button type="button" class="ambient-audio-btn" id="btn-ambient-space" title="Deep Space Noise"><i class="fa-solid fa-user-astronaut"></i></button>
+          <button type="button" class="ambient-audio-btn" id="btn-ambient-rain" title="Rain Ambience"><i class="fa-solid fa-cloud-showers-water"></i></button>
+        </div>
+      </div>
+
+      <!-- Calendar Filters & Daily Journal Section (Agenda View Sidebar) -->
+      <div class="sidebar-section" id="sidebar-filters-container">
+        <div class="section-header">
+          <h3>Calendars / Groups</h3>
+          <button id="btn-add-calendar" class="icon-btn" title="Add new calendar group">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
+        <ul class="calendar-list" id="calendar-filter-list">
+          <!-- Populated dynamically -->
+        </ul>
+      </div>
+
+      <!-- Daily Journal notes section -->
+      <div class="sidebar-section" id="sidebar-journal-container">
+        <div class="sidebar-journal-panel">
+          <div class="section-header" style="margin-bottom: 8px;">
+            <h3>Daily Journal Notes</h3>
+            <span id="journal-save-status" class="save-status-indicator">Synced</span>
+          </div>
+          <textarea id="sidebar-journal-textarea" rows="4" placeholder="What are you grateful for today? What did you achieve?"></textarea>
+        </div>
+      </div>
+
+      <!-- Habits Sidebar & Weekly Chart (Habits View Sidebar) -->
+      <div class="sidebar-section hidden" id="sidebar-habits-container">
+        <div class="section-header">
+          <h3>Habits Analytics</h3>
+        </div>
+        <div class="habit-stats-panel">
+          <div class="streak-tracker-summary">
+            <div class="streak-mini-card">
+              <span id="total-habits-tracked">0</span>
+              <small>Habits</small>
+            </div>
+            <div class="streak-mini-card">
+              <span id="average-weekly-streak">🔥 0</span>
+              <small>Avg Streak</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly review chart -->
+        <div class="sidebar-chart-panel" style="margin-top: 24px;">
+          <div class="section-header" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+            <h3>Weekly Review</h3>
+            <button id="btn-weekly-report" class="icon-btn" title="View Weekly Accomplishment Report" style="padding: 4px 6px; font-size: 11px;"><i class="fa-solid fa-chart-line"></i> Report</button>
+          </div>
+          <div class="weekly-chart-wrapper">
+            <div class="weekly-bar-chart" id="weekly-review-bar-chart">
+              <!-- Renders 7 CSS column bars dynamically -->
+            </div>
+            <div class="weekly-chart-labels" id="weekly-review-chart-labels">
+              <!-- Labels dynamically created -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings & Theme Selector footer -->
+      <div class="sidebar-footer">
+        <div class="theme-selector-container">
+          <label for="theme-select"><i class="fa-solid fa-palette"></i> Accent Theme</label>
+          <select id="theme-select">
+            <option value="space">Midnight Space</option>
+            <option value="cyberpunk">Cyberpunk Neon</option>
+            <option value="forest">Forest Moss</option>
+            <option value="minimal">Sakura Minimal</option>
+            <option value="magic-dark">Magic Princess (Dark)</option>
+            <option value="magic-light">Magic Princess (Light)</option>
+          </select>
+        </div>
+
+        <!-- Wallpaper Background preset selector (New) -->
+        <div class="theme-selector-container" style="margin-top: 10px;">
+          <label for="wallpaper-select"><i class="fa-solid fa-image"></i> Backdrop Art</label>
+          <select id="wallpaper-select">
+            <option value="default">Default Theme Gradient</option>
+            <option value="preset-1">Barbie Dream Pink</option>
+            <option value="preset-2">Nordic Aurora (Blue/Green)</option>
+            <option value="preset-3">Nebula Dust (Violet/Indigo)</option>
+            <option value="preset-4">Warm Sunset (Gold/Orange)</option>
+            <option value="preset-5">Minimal Dark Slate</option>
+          </select>
+        </div>
+
+        <!-- Glass blur adjust range slider (New) -->
+        <div class="theme-selector-container" style="margin-top: 10px;">
+          <label for="blur-slider" style="display: flex; justify-content: space-between; align-items: center;">
+            <span><i class="fa-solid fa-wand-magic-sparkles"></i> Glass Blur</span>
+            <span id="lbl-blur-val">15px</span>
+          </label>
+          <input type="range" id="blur-slider" min="0" max="30" value="15" style="padding: 0; margin-top: 4px; height: 4px; cursor: pointer;">
+        </div>
+
+        <div class="connection-status" style="margin-top: 12px;">
+          <span class="status-dot online"></span>
+          <span id="connection-text">Database Synced</span>
+        </div>
+        
+        <!-- User Session Footer Info (New) -->
+        <div class="user-session-footer" style="margin-top: 12px; border-top: 1px solid var(--border-glass); padding-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <span id="user-display-name" style="font-size: 11px; font-weight: 600; color: var(--text-primary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;"><i class="fa-solid fa-user"></i> Loading...</span>
+          <button id="btn-logout" class="secondary-btn" style="padding: 4px 8px; font-size: 10px; border-radius: 4px; border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444; background: transparent; cursor: pointer; display: flex; align-items: center; gap: 4px;"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+        </div>
+
+        <div class="credits" style="margin-top: 10px;">
+          <small>v1.2.0 &bull; Local SQLite</small>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- Top Bar -->
+      <header class="top-bar">
+        <div class="greeting">
+          <h2 id="current-day-greeting">Chronos Flow</h2>
+          <p id="current-date-display">Wednesday, July 8, 2026</p>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="workspace-tabs">
+          <button class="tab-btn active" data-tab="agenda">
+            <i class="fa-solid fa-calendar-days"></i> Daily Agenda
+          </button>
+          <button class="tab-btn" data-tab="habits">
+            <i class="fa-solid fa-bolt"></i> Habit Space
+          </button>
+          <button class="tab-btn" data-tab="roadmap">
+            <i class="fa-solid fa-bullseye"></i> Long-Term Roadmap
+          </button>
+          <button class="tab-btn" data-tab="logs">
+            <i class="fa-solid fa-book"></i> Journal Logs
+          </button>
+        </div>
+
+        <!-- View Context Actions -->
+        <div class="actions">
+          <!-- Daily Agenda controls -->
+          <div id="agenda-actions" class="context-actions">
+            <div class="date-navigator">
+              <button id="btn-prev-week" class="nav-btn" title="Previous Week">
+                <i class="fa-solid fa-chevron-left"></i>
+              </button>
+              <button id="btn-today" class="secondary-btn">Today</button>
+              <button id="btn-next-week" class="nav-btn" title="Next Week">
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+            <button id="btn-new-task" class="primary-btn">
+              <i class="fa-solid fa-plus"></i> New Task
+            </button>
+          </div>
+
+          <!-- Habit Space controls -->
+          <div id="habits-actions" class="context-actions hidden">
+            <button id="btn-new-habit" class="primary-btn">
+              <i class="fa-solid fa-plus"></i> Create Habit
+            </button>
+          </div>
+
+          <!-- Long-Term Roadmap controls -->
+          <div id="roadmap-actions" class="context-actions hidden">
+            <button id="btn-new-goal" class="primary-btn">
+              <i class="fa-solid fa-plus"></i> Add Goal
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- View Containers -->
+      <div class="view-viewport">
+        <!-- 1. Daily Agenda (Grid Planner) -->
+        <section id="view-agenda" class="view-panel active">
+          <div class="planner-grid-container">
+            <table class="planner-grid" id="planner-grid">
+              <thead>
+                <tr id="grid-header-row">
+                  <th class="date-col-header">Dates</th>
+                  <!-- Dynamic headers -->
+                </tr>
+              </thead>
+              <tbody id="grid-body">
+                <!-- Dynamic rows -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 2. Habit Space -->
+        <section id="view-habits" class="view-panel">
+          <div class="habits-container">
+            <div class="habits-header-row">
+              <div class="habit-name-col">Habit Routine</div>
+              <div class="habit-days-cols" id="habit-days-header">
+                <!-- Will render past 7 days (e.g. Mon, Tue, etc.) -->
+              </div>
+              <div class="habit-streak-col">Streak</div>
+            </div>
+            <div class="habits-body-list" id="habits-list">
+              <!-- Habit rows loaded dynamically -->
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Long-Term Roadmap (Kanban Board) -->
+        <section id="view-roadmap" class="view-panel">
+          <div class="roadmap-board">
+            <!-- This Week -->
+            <div class="roadmap-column" data-timeframe="week">
+              <div class="column-header border-blue">
+                <h4>This Week</h4>
+                <span class="badge" id="badge-week">0</span>
+              </div>
+              <div class="column-cards" id="cards-week"></div>
+            </div>
+
+            <!-- Within 2 Weeks / Custom Header -->
+            <div class="roadmap-column" data-timeframe="two_weeks">
+              <div class="column-header border-purple" id="custom-column-header-container" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between;" title="Click to rename (locked if incomplete goals exist)">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span id="custom-column-lock-icon" style="font-size: 11px; color: var(--text-muted);"><i class="fa-solid fa-lock"></i></span>
+                  <h4 id="lbl-custom-column-title">Within 2 Weeks</h4>
+                </div>
+                <span class="badge" id="badge-two_weeks">0</span>
+              </div>
+              <div class="column-cards" id="cards-two_weeks"></div>
+            </div>
+
+            <!-- This Month -->
+            <div class="roadmap-column" data-timeframe="month">
+              <div class="column-header border-emerald">
+                <h4>This Month</h4>
+                <span class="badge" id="badge-month">0</span>
+              </div>
+              <div class="column-cards" id="cards-month"></div>
+            </div>
+
+            <!-- This Year -->
+            <div class="roadmap-column" data-timeframe="year">
+              <div class="column-header border-amber">
+                <h4>This Year</h4>
+                <span class="badge" id="badge-year">0</span>
+              </div>
+              <div class="column-cards" id="cards-year"></div>
+            </div>
+
+            <!-- Future Vision -->
+            <div class="roadmap-column" data-timeframe="future">
+              <div class="column-header border-rose">
+                <h4>Future Vision</h4>
+                <span class="badge" id="badge-future">0</span>
+              </div>
+              <div class="column-cards" id="cards-future"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Journal Logs -->
+        <section id="view-logs" class="view-panel">
+          <div class="logs-history-container">
+            <div class="logs-history-header">
+              <h3>Reflections & Journal Logs History</h3>
+              <p>Below is the complete list of daily journals and gratitude entries you have logged.</p>
+            </div>
+            <div class="logs-history-list" id="logs-history-list">
+              <!-- Dynamically populated card entries -->
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Task Modal -->
+  <div class="modal-overlay" id="task-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">New Task</h3>
+        <button class="close-btn" id="btn-close-task-modal">&times;</button>
+      </div>
+      <form id="task-form">
+        <input type="hidden" id="task-id">
+        <div class="form-group">
+          <label for="task-name">Task Title</label>
+          <input type="text" id="task-name" placeholder="E.g., Review project proposal" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="task-desc">Notes / Details</label>
+          <textarea id="task-desc" rows="3" placeholder="Add description or bullet points..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-calendar">Calendar / Group</label>
+            <select id="task-calendar" required>
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="task-date">Date</label>
+            <input type="date" id="task-date" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-status">Status</label>
+            <select id="task-status">
+              <option value="pending">Pending</option>
+              <option value="in-progress">In Progress</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="task-reminder">Reminder Time (Optional)</label>
+            <div class="reminder-input-wrapper">
+              <input type="time" id="task-reminder">
+              <button type="button" id="btn-clear-reminder" class="input-action-btn" title="Clear reminder">
+                <i class="fa-solid fa-bell-slash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Focus Task checkbox toggle (New) -->
+        <div class="form-group" style="flex-direction: row; align-items: center; gap: 8px; margin-top: 4px; margin-bottom: 8px;">
+          <input type="checkbox" id="task-is-focus" style="cursor: pointer; width: 16px; height: 16px;">
+          <label for="task-is-focus" style="cursor: pointer; font-size: 12px; text-transform: none; color: var(--text-primary);">⭐ Set as Today's Focus Task (Single High Priority)</label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-delete-task" class="danger-btn hidden">
+            <i class="fa-solid fa-trash"></i> Delete
+          </button>
+          <div class="footer-actions">
+            <button type="button" class="secondary-btn" id="btn-cancel-task">Cancel</button>
+            <button type="submit" class="primary-btn" id="btn-save-task">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Calendar Group Modal -->
+  <div class="modal-overlay" id="calendar-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Create Calendar Group</h3>
+        <button class="close-btn" id="btn-close-calendar-modal">&times;</button>
+      </div>
+      <form id="calendar-form">
+        <div class="form-group">
+          <label for="calendar-name">Group Name</label>
+          <input type="text" id="calendar-name" placeholder="E.g., Side Projects, Health" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Accent Color</label>
+          <div class="color-picker-grid">
+            <label class="color-swatch-label">
+              <input type="radio" name="calendar-color" value="#3b82f6" checked>
+              <span class="swatch" style="background-color: #3b82f6;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="calendar-color" value="#a855f7">
+              <span class="swatch" style="background-color: #a855f7;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="calendar-color" value="#10b981">
+              <span class="swatch" style="background-color: #10b981;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="calendar-color" value="#f59e0b">
+              <span class="swatch" style="background-color: #f59e0b;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="calendar-color" value="#ef4444">
+              <span class="swatch" style="background-color: #ef4444;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="calendar-color" value="#06b6d4">
+              <span class="swatch" style="background-color: #06b6d4;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="calendar-color" value="#ec4899">
+              <span class="swatch" style="background-color: #ec4899;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="calendar-color" value="#84cc16">
+              <span class="swatch" style="background-color: #84cc16;"></span>
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="calendar-desc">Description</label>
+          <input type="text" id="calendar-desc" placeholder="Brief description (optional)">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="secondary-btn" id="btn-cancel-calendar">Cancel</button>
+          <button type="submit" class="primary-btn">Create Group</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Habit Modal -->
+  <div class="modal-overlay" id="habit-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Create New Habit</h3>
+        <button class="close-btn" id="btn-close-habit-modal">&times;</button>
+      </div>
+      <form id="habit-form">
+        <div class="form-group">
+          <label for="habit-name">Habit Name</label>
+          <input type="text" id="habit-name" placeholder="E.g., Read for 20 mins, Meditate" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Accent Color</label>
+          <div class="color-picker-grid">
+            <label class="color-swatch-label">
+              <input type="radio" name="habit-color" value="#0ea5e9" checked>
+              <span class="swatch" style="background-color: #0ea5e9;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="habit-color" value="#a855f7">
+              <span class="swatch" style="background-color: #a855f7;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="habit-color" value="#10b981">
+              <span class="swatch" style="background-color: #10b981;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="habit-color" value="#f59e0b">
+              <span class="swatch" style="background-color: #f59e0b;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="habit-color" value="#f43f5e">
+              <span class="swatch" style="background-color: #f43f5e;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="habit-color" value="#06b6d4">
+              <span class="swatch" style="background-color: #06b6d4;"></span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="secondary-btn" id="btn-cancel-habit">Cancel</button>
+          <button type="submit" class="primary-btn">Create Habit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Goal Modal -->
+  <div class="modal-overlay" id="goal-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="goal-modal-title">Add Long-Term Goal</h3>
+        <button class="close-btn" id="btn-close-goal-modal">&times;</button>
+      </div>
+      <form id="goal-form">
+        <input type="hidden" id="goal-id">
+        <div class="form-group">
+          <label for="goal-name">Goal Title</label>
+          <input type="text" id="goal-name" placeholder="E.g., Complete AWS certification" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="goal-desc">Goal Details / Vision</label>
+          <textarea id="goal-desc" rows="3" placeholder="Add steps, why this goal is important..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="goal-timeframe">Timeframe</label>
+            <select id="goal-timeframe" required>
+              <option value="week">This Week</option>
+              <option value="two_weeks" id="opt-custom-column-title">Within 2 Weeks</option>
+              <option value="month">This Month</option>
+              <option value="year">This Year</option>
+              <option value="future">Future Vision</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="goal-target">Target Date (Optional)</label>
+            <input type="date" id="goal-target">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="goal-progress">Progress (<span id="goal-progress-num">0</span>%)</label>
+            <input type="range" id="goal-progress" min="0" max="100" value="0" title="Calculated automatically if milestones are added">
+          </div>
+          <div class="form-group">
+            <label for="goal-status">Status</label>
+            <select id="goal-status">
+              <option value="active">Active</option>
+              <option value="achieved">Achieved 🏆</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Milestones Checklist (New) -->
+        <div class="form-group" id="goal-milestones-container" style="margin-top: 10px; border-top: 1px solid var(--border-glass); padding-top: 12px;">
+          <label><i class="fa-solid fa-list-check"></i> Goal Checklist / Milestones</label>
+          <div class="milestones-input-row" style="display: flex; gap: 8px; margin-top: 6px; margin-bottom: 10px;">
+            <input type="text" id="goal-milestone-new-title" placeholder="Add milestone step..." style="flex-grow: 1; padding: 6px 12px;">
+            <button type="button" id="btn-goal-milestone-add" class="primary-btn" style="padding: 6px 14px; font-size: 11px;"><i class="fa-solid fa-plus"></i></button>
+          </div>
+          <div id="goal-milestones-list" style="display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto;">
+            <!-- Populate dynamically -->
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Theme Color</label>
+          <div class="color-picker-grid">
+            <label class="color-swatch-label">
+              <input type="radio" name="goal-color" value="#3b82f6" checked>
+              <span class="swatch" style="background-color: #3b82f6;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="goal-color" value="#a855f7">
+              <span class="swatch" style="background-color: #a855f7;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="goal-color" value="#10b981">
+              <span class="swatch" style="background-color: #10b981;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="goal-color" value="#f59e0b">
+              <span class="swatch" style="background-color: #f59e0b;"></span>
+            </label>
+            <label class="color-swatch-label">
+              <input type="radio" name="goal-color" value="#ef4444">
+              <span class="swatch" style="background-color: #ef4444;"></span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-delete-goal" class="danger-btn hidden">
+            <i class="fa-solid fa-trash"></i> Delete
+          </button>
+          <div class="footer-actions">
+            <button type="button" class="secondary-btn" id="btn-cancel-goal">Cancel</button>
+            <button type="submit" class="primary-btn" id="btn-save-goal">Save Goal</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Weekly Accomplishment Report Modal (New) -->
+  <div class="modal-overlay" id="weekly-report-modal">
+    <div class="modal-card" style="width: 580px; max-width: 90%;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-trophy" style="color: #ffd700; margin-right: 8px;"></i> Weekly Accomplishment Report</h3>
+        <button class="close-btn" id="btn-close-weekly-report-modal">&times;</button>
+      </div>
+      <div class="weekly-report-body" style="display: flex; flex-direction: column; gap: 16px; max-height: 400px; overflow-y: auto; padding-right: 4px;">
+        <!-- Metrics Grid -->
+        <div class="weekly-report-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+          <div class="weekly-report-metric-card" style="background: var(--bg-element-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 12px; text-align: center;">
+            <h4 style="font-size: 20px; font-weight: 800; color: var(--accent-blue);" id="report-metric-tasks">0</h4>
+            <small style="font-size: 9px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-top: 4px;">Tasks Done</small>
+          </div>
+          <div class="weekly-report-metric-card" style="background: var(--bg-element-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 12px; text-align: center;">
+            <h4 style="font-size: 20px; font-weight: 800; color: var(--accent-purple);" id="report-metric-habits">0</h4>
+            <small style="font-size: 9px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-top: 4px;">Habits Logged</small>
+          </div>
+          <div class="weekly-report-metric-card" style="background: var(--bg-element-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 12px; text-align: center;">
+            <h4 style="font-size: 20px; font-weight: 800; color: var(--accent-green);" id="report-metric-streak">0d</h4>
+            <small style="font-size: 9px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-top: 4px;">Max Streak</small>
+          </div>
+        </div>
+
+        <!-- Accomplishment Lists -->
+        <div class="weekly-report-section" style="margin-top: 10px;">
+          <h4 style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;"><i class="fa-solid fa-square-check"></i> Completed Tasks This Week</h4>
+          <div id="report-tasks-list" style="max-height: 80px; overflow-y: auto; background: var(--bg-element-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px;">
+            <!-- Loaded dynamically -->
+          </div>
+        </div>
+
+        <div class="weekly-report-section">
+          <h4 style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;"><i class="fa-solid fa-repeat"></i> Habits Logged This Week</h4>
+          <div id="report-habits-list" style="max-height: 80px; overflow-y: auto; background: var(--bg-element-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px;">
+            <!-- Loaded dynamically -->
+          </div>
+        </div>
+
+        <div class="weekly-report-section">
+          <h4 style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;"><i class="fa-solid fa-trophy"></i> Achieved Goals</h4>
+          <div id="report-goals-list" style="max-height: 80px; overflow-y: auto; background: var(--bg-element-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px;">
+            <!-- Loaded dynamically -->
+          </div>
+        </div>
+
+        <div class="weekly-report-section">
+          <h4 style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;"><i class="fa-solid fa-feather"></i> Weekly Gratitude & Reflections</h4>
+          <div id="report-reflections-list" style="max-height: 80px; overflow-y: auto; background: var(--bg-element-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
+            <!-- Loaded dynamically -->
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="margin-top: 16px; border-top: 1px solid var(--border-glass); padding-top: 14px;">
+        <button type="button" class="primary-btn" id="btn-copy-weekly-report" style="gap: 8px;">
+          <i class="fa-solid fa-copy"></i> Copy Markdown Report
+        </button>
+        <button type="button" class="secondary-btn" id="btn-close-weekly-report-modal-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Authentication Modal (New) -->
+  <div class="auth-modal-overlay" id="auth-modal" style="display: none;">
+    <div class="auth-modal-container">
+      <div class="auth-brand">
+        <i class="fa-solid fa-hourglass-half"></i> Chronos Flow
+      </div>
+      <p class="auth-subtitle">Elevate your focus, streamline your journey</p>
+      
+      <!-- Login View -->
+      <div id="auth-login-view">
+        <h3 class="auth-title">Welcome Back</h3>
+        <form id="form-login">
+          <div class="form-group">
+            <label for="login-username">Username</label>
+            <input type="text" id="login-username" placeholder="Enter your username" required autocomplete="username">
+          </div>
+          <div class="form-group" style="margin-top: 12px;">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" placeholder="Enter your password" required autocomplete="current-password">
+          </div>
+          <div class="auth-error-msg" id="login-error"></div>
+          <button type="submit" class="auth-submit-btn" style="margin-top: 20px;">
+            <i class="fa-solid fa-right-to-bracket"></i> Sign In
+          </button>
+        </form>
+        <p class="auth-toggle-text">Don't have an account? <a href="#" id="link-show-register">Create one</a></p>
+      </div>
+
+      <!-- Register View -->
+      <div id="auth-register-view" style="display: none;">
+        <h3 class="auth-title">Create Account</h3>
+        <form id="form-register">
+          <div class="form-group">
+            <label for="register-username">Username</label>
+            <input type="text" id="register-username" placeholder="Choose a username" required autocomplete="username">
+          </div>
+          <div class="form-group" style="margin-top: 12px;">
+            <label for="register-email">Email Address</label>
+            <input type="email" id="register-email" placeholder="Enter your email (optional)" autocomplete="email">
+          </div>
+          <div class="form-group" style="margin-top: 12px;">
+            <label for="register-password">Password</label>
+            <input type="password" id="register-password" placeholder="Create a password" required autocomplete="new-password">
+          </div>
+          <div class="auth-error-msg" id="register-error"></div>
+          <button type="submit" class="auth-submit-btn" style="margin-top: 20px;">
+            <i class="fa-solid fa-user-plus"></i> Register
+          </button>
+        </form>
+        <p class="auth-toggle-text">Already have an account? <a href="#" id="link-show-login">Sign in</a></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
