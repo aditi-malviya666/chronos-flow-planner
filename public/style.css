@@ -2525,29 +2525,39 @@ body.bg-preset-1 .task-card.completed .task-title {
 
 /* Mobile Responsiveness */
 @media (max-width: 800px) {
+  body {
+    display: block !important;
+    overflow-y: auto !important;
+  }
   .app-container {
+    display: flex;
     flex-direction: column;
-    overflow-y: auto;
-    height: auto;
+    overflow-y: auto !important;
+    height: auto !important;
     min-height: 100vh;
   }
   
   .sidebar {
-    width: 100%;
-    height: auto;
+    width: 100% !important;
+    height: auto !important;
+    min-height: max-content;
     border-right: none;
     border-bottom: 1px solid var(--border-glass);
-    padding: 16px;
+    padding: 20px !important;
+    display: flex;
+    flex-direction: column;
+    overflow: visible !important;
   }
   
   .main-content {
-    height: auto;
-    overflow: visible;
+    height: auto !important;
+    overflow: visible !important;
+    flex-grow: 1;
   }
   
   .top-bar {
-    height: auto;
-    padding: 16px;
+    height: auto !important;
+    padding: 16px !important;
     flex-direction: column;
     gap: 12px;
   }
@@ -2559,7 +2569,8 @@ body.bg-preset-1 .task-card.completed .task-title {
   }
   
   .app-grid {
-    grid-template-columns: 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
     padding: 16px !important;
     overflow-y: visible !important;
   }
